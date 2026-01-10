@@ -23,6 +23,9 @@ class GameScene extends Phaser.Scene {
         this.cup = this.add.image(GameConfig.cup.x, GameConfig.cup.y, 'cup');
         this.cup.setDepth(1);
         
+        // メタボールレンダラー初期化
+        this.metaballRenderer = new MetaballRenderer(this);
+        
         // ガイドライン表示
         this.createGuide();
         
@@ -57,8 +60,30 @@ class GameScene extends Phaser.Scene {
         this.isPlaying = true;
         this.hasDrawn = false;
         
+        // 焼き付けタイマー（定期的に安定した泡をRenderTextureに焼き付け）
+        this.time.addEvent({
+            delay: 200, // 200msごと
+            callback: this.bakeStableFoams,
+            callbackScope: this,
+            loop: true
+        });
+        
         // 開始演出
         this.startAnimation();
+    }
+    
+    /**
+     * 安定した泡をメタボールレンダラーに焼き付け
+     */
+    bakeStableFoams() {
+        if (!this.metaballRenderer || !this.foamSimulator) return;
+        
+        const foams = this.foamSimulator.getActiveFoams();
+        const stableFoams = foams.filter(f => f.isStable && f.visible);
+        
+        for (const foam of stableFoams) {
+            this.metaballRenderer.bakeFoam(foam);
+        }
     }
     
     createWoodPattern() {
@@ -146,9 +171,9 @@ class GameScene extends Phaser.Scene {
         this.input.on('pointerup', () => {
             // ミルクピッチャー非表示
             this.updateMilkPitcher(0, 0, false);
-            if (this.foamSimulator.isDrawing && this.hasDrawn) {
+            if (this.foamSimulator.isDrawing) {
                 this.foamSimulator.stopDrawing();
-                this.endGame();
+                // 一筆書き終了は廃止 - 完成ボタンで終了する
             }
         });
     }
@@ -187,14 +212,82 @@ class GameScene extends Phaser.Scene {
         }).setOrigin(0.5).setDepth(50);
         
         // 説明
-        this.instructionText = this.add.text(width / 2, 1150, '画面をなぞって描こう！', {
+        this.instructionText = this.add.text(width / 2, 1080, '自由に描いて\n完成したらボタンを押してね！', {
             fontFamily: 'Arial, sans-serif',
-            fontSize: '24px',
-            color: '#FFF8F0'
+            fontSize: '20px',
+            color: '#FFF8F0',
+            align: 'center'
         }).setOrigin(0.5).setDepth(50);
+        
+        // 完成ボタン
+        this.createCompleteButton();
         
         // ミルクジャグアイコンボタン
         this.createMilkJugButton();
+    }
+    
+    createCompleteButton() {
+        const { width } = this.cameras.main;
+        
+        const container = this.add.container(width / 2, 1180);
+        
+        const bg = this.add.rectangle(0, 0, 240, 70, 0x7CB342, 1);
+        bg.setStrokeStyle(3, 0xFFFFFF, 0.3);
+        
+        const text = this.add.text(0, 0, '完成！', {
+            fontFamily: 'Arial, sans-serif',
+            fontSize: '32px',
+            color: '#FFFFFF',
+            fontStyle: 'bold'
+        }).setOrigin(0.5);
+        
+        container.add([bg, text]);
+        container.setSize(240, 70);
+        container.setInteractive();
+        container.setDepth(50);
+        
+        // ホバーエフェクト
+        container.on('pointerover', () => {
+            this.tweens.add({
+                targets: container,
+                scale: 1.05,
+                duration: 100
+            });
+        });
+        
+        container.on('pointerout', () => {
+            this.tweens.add({
+                targets: container,
+                scale: 1,
+                duration: 100
+            });
+        });
+        
+        // クリックで完成
+        container.on('pointerdown', () => {
+            HapticManager.vibrate([20]);
+            this.tweens.add({
+                targets: container,
+                scale: 0.95,
+                duration: 50,
+                yoyo: true,
+                onComplete: () => {
+                    this.endGame();
+                }
+            });
+        });
+        
+        // 脈動アニメーション
+        this.tweens.add({
+            targets: container,
+            scale: 1.02,
+            duration: 600,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut'
+        });
+        
+        this.completeButton = container;
     }
     
     createMilkJugButton() {

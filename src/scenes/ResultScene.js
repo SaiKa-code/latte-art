@@ -139,19 +139,24 @@ class ResultScene extends Phaser.Scene {
         
         const comments = {
             3: [
-                'バリスタの才能あり！☕',
-                'お店で出せるレベル✨',
-                'パーフェクト！素晴らしい！'
+                'すごい！プロ級の腕前☕✨',
+                'カフェでバイトできるかも！',
+                '完璧なアート！天才！🎨',
+                'インスタ映え間違いなし📸'
             ],
             2: [
-                'いい感じ！もう一息！',
-                '味は完璧、見た目は…😅',
-                'なかなかの腕前！'
+                'おいしそう！いい感じ♪',
+                'あったかいラテ、召し上がれ☕',
+                'なかなかやるね！💪',
+                'コツをつかんできた！'
             ],
             1: [
-                '個性的！アートに正解はない💪',
-                '味で勝負しよう！',
-                '次はきっとうまくいく！'
+                'これも味があっていいね🎵',
+                '世界にひとつだけのアート！',
+                '大丈夫、味は最高だよ☕💕',
+                'アートは自由！正解なんてない✨',
+                '楽しめたならそれが一番！🌟',
+                'ユニークで素敵！🎨'
             ]
         };
         
@@ -174,8 +179,11 @@ class ResultScene extends Phaser.Scene {
     showButtons() {
         const { width } = this.cameras.main;
         
+        // シェアボタン
+        this.createShareButton(width / 2, 850);
+        
         // リトライボタン
-        this.createButton(width / 2 - 120, 900, 'もう一度', () => {
+        this.createButton(width / 2 - 120, 950, 'もう一度', () => {
             this.scene.start('GameScene', {
                 foamType: this.foamType,
                 stageId: this.stageId
@@ -183,8 +191,214 @@ class ResultScene extends Phaser.Scene {
         });
         
         // タイトルへ
-        this.createButton(width / 2 + 120, 900, 'タイトル', () => {
+        this.createButton(width / 2 + 120, 950, 'タイトル', () => {
             this.scene.start('TitleScene');
+        });
+    }
+    
+    /**
+     * シェアボタン作成
+     */
+    createShareButton(x, y) {
+        const container = this.add.container(x, y).setAlpha(0);
+        
+        // シェアボタン背景
+        const bg = this.add.rectangle(0, 0, 280, 60, 0x1DA1F2, 1);
+        bg.setStrokeStyle(2, 0xFFFFFF, 0.3);
+        
+        const text = this.add.text(0, 0, '📤 シェアする', {
+            fontFamily: 'Arial, sans-serif',
+            fontSize: '24px',
+            color: '#FFFFFF',
+            fontStyle: 'bold'
+        }).setOrigin(0.5);
+        
+        container.add([bg, text]);
+        container.setSize(280, 60);
+        container.setInteractive();
+        container.setDepth(50);
+        
+        container.on('pointerover', () => {
+            this.tweens.add({
+                targets: container,
+                scale: 1.05,
+                duration: 100
+            });
+        });
+        
+        container.on('pointerout', () => {
+            this.tweens.add({
+                targets: container,
+                scale: 1,
+                duration: 100
+            });
+        });
+        
+        container.on('pointerdown', () => {
+            HapticManager.vibrate([10]);
+            this.showShareOptions();
+        });
+        
+        this.tweens.add({
+            targets: container,
+            alpha: 1,
+            duration: 400,
+            ease: 'Back.easeOut'
+        });
+    }
+    
+    /**
+     * シェアオプション表示
+     */
+    showShareOptions() {
+        const { width, height } = this.cameras.main;
+        
+        // オーバーレイ
+        const overlay = this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.7);
+        overlay.setDepth(100);
+        overlay.setInteractive();
+        
+        // シェアパネル
+        const panel = this.add.container(width / 2, height / 2);
+        panel.setDepth(101);
+        
+        const panelBg = this.add.rectangle(0, 0, 350, 300, 0x2D2420, 1);
+        panelBg.setStrokeStyle(3, 0xD4A574);
+        
+        const title = this.add.text(0, -110, 'シェア先を選択', {
+            fontFamily: 'Arial, sans-serif',
+            fontSize: '24px',
+            color: '#FFF8F0',
+            fontStyle: 'bold'
+        }).setOrigin(0.5);
+        
+        panel.add([panelBg, title]);
+        
+        // シェアボタン
+        const shareButtons = [
+            { label: '𝕏 でシェア', color: 0x000000, action: () => this.shareToTwitter() },
+            { label: 'LINE でシェア', color: 0x00B900, action: () => this.shareToLINE() },
+            { label: '📋 リンクをコピー', color: 0x666666, action: () => this.copyLink() }
+        ];
+        
+        shareButtons.forEach((btn, index) => {
+            const y = -40 + index * 70;
+            const btnContainer = this.add.container(0, y);
+            
+            const btnBg = this.add.rectangle(0, 0, 280, 55, btn.color, 1);
+            btnBg.setStrokeStyle(2, 0xFFFFFF, 0.3);
+            
+            const btnText = this.add.text(0, 0, btn.label, {
+                fontFamily: 'Arial, sans-serif',
+                fontSize: '20px',
+                color: '#FFFFFF',
+                fontStyle: 'bold'
+            }).setOrigin(0.5);
+            
+            btnContainer.add([btnBg, btnText]);
+            btnContainer.setSize(280, 55);
+            btnContainer.setInteractive();
+            
+            btnContainer.on('pointerdown', () => {
+                HapticManager.vibrate([10]);
+                btn.action();
+                overlay.destroy();
+                panel.destroy();
+            });
+            
+            panel.add(btnContainer);
+        });
+        
+        // 閉じるボタン
+        const closeBtn = this.add.text(150, -130, '✕', {
+            fontSize: '28px',
+            color: '#888888'
+        }).setOrigin(0.5).setInteractive();
+        
+        closeBtn.on('pointerdown', () => {
+            overlay.destroy();
+            panel.destroy();
+        });
+        
+        panel.add(closeBtn);
+        
+        // アニメーション
+        panel.setScale(0.8);
+        panel.setAlpha(0);
+        this.tweens.add({
+            targets: panel,
+            scale: 1,
+            alpha: 1,
+            duration: 200,
+            ease: 'Back.easeOut'
+        });
+    }
+    
+    /**
+     * Twitterでシェア
+     */
+    shareToTwitter() {
+        const stage = StageData[this.stageId];
+        const stars = '★'.repeat(this.result.stars) + '☆'.repeat(3 - this.result.stars);
+        const text = `☕ ラテアート「${stage.name}」を描いたよ！\n${stars} ${this.result.total}点\n\n#ひとふでラテアーティスト #ラテアート`;
+        const url = window.location.href;
+        
+        const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
+        window.open(twitterUrl, '_blank');
+    }
+    
+    /**
+     * LINEでシェア
+     */
+    shareToLINE() {
+        const stage = StageData[this.stageId];
+        const stars = '★'.repeat(this.result.stars) + '☆'.repeat(3 - this.result.stars);
+        const text = `☕ ラテアート「${stage.name}」を描いたよ！ ${stars} ${this.result.total}点 ${window.location.href}`;
+        
+        const lineUrl = `https://line.me/R/msg/text/?${encodeURIComponent(text)}`;
+        window.open(lineUrl, '_blank');
+    }
+    
+    /**
+     * リンクをコピー
+     */
+    async copyLink() {
+        try {
+            await navigator.clipboard.writeText(window.location.href);
+            this.showCopyToast();
+        } catch (e) {
+            // フォールバック
+            const textarea = document.createElement('textarea');
+            textarea.value = window.location.href;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            this.showCopyToast();
+        }
+    }
+    
+    /**
+     * コピー完了トースト
+     */
+    showCopyToast() {
+        const { width } = this.cameras.main;
+        
+        const toast = this.add.text(width / 2, 1100, '✓ コピーしました！', {
+            fontFamily: 'Arial, sans-serif',
+            fontSize: '20px',
+            color: '#7CB342',
+            backgroundColor: '#2D2420',
+            padding: { x: 20, y: 10 }
+        }).setOrigin(0.5).setDepth(200);
+        
+        this.tweens.add({
+            targets: toast,
+            alpha: 0,
+            y: 1050,
+            duration: 1500,
+            delay: 1000,
+            onComplete: () => toast.destroy()
         });
     }
     

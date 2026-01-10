@@ -1,13 +1,11 @@
 /**
  * 泡スプライトクラス
  * 
- * 実際のラテアート物理を再現:
- * - Soft: 沈み込み効果（徐々に透明化・縮小）
- * - Normal: 安定した滑らかな描画
- * - Hard: 塊効果（ボテッとした落ち方）
+ * Phase 5.1: 速度ベースのスケール
+ * Phase 5.2: ミルクとコーヒーの色混合
  */
 class FoamParticle extends Phaser.GameObjects.Sprite {
-    constructor(scene, x, y, config) {
+    constructor(scene, x, y, config, speedScale = 1.0) {
         super(scene, x, y, 'foam');
         scene.add.existing(this);
         
@@ -16,10 +14,14 @@ class FoamParticle extends Phaser.GameObjects.Sprite {
         this.birthTime = Date.now();
         this.originalX = x;
         this.originalY = y;
+        this.speedScale = speedScale;
+        
+        // コーヒーとの混合度（0=白、1=コーヒー色）
+        this.coffeeBlend = 0;
         
         // 塊効果（Hard用）
-        let actualScale = config.initialScale;
-        let actualMaxScale = config.maxScale;
+        let actualScale = config.initialScale * speedScale;
+        let actualMaxScale = config.maxScale * speedScale;
         
         if (config.blobEffect && Math.random() < (config.blobChance || 0)) {
             actualScale *= config.blobScale || 1.3;
@@ -32,6 +34,9 @@ class FoamParticle extends Phaser.GameObjects.Sprite {
         this.setAlpha(config.alpha);
         this.setDepth(10);
         this.actualMaxScale = actualMaxScale;
+        
+        // 初期色（白）
+        this.setTint(0xFFFFFF);
         
         // ドリフト用パラメータ
         this.driftX = (Math.random() - 0.5) * 2 * (config.driftAmount || 0);
@@ -48,6 +53,7 @@ class FoamParticle extends Phaser.GameObjects.Sprite {
             onComplete: () => {
                 this.isStable = true;
                 this.startSinkEffect();
+                this.startBlendEffect();
             }
         });
         
@@ -55,6 +61,9 @@ class FoamParticle extends Phaser.GameObjects.Sprite {
         if (this.driftSpeed > 0) {
             scene.events.on('update', this.updateDrift, this);
         }
+        
+        // 色混合更新
+        scene.events.on('update', this.updateBlend, this);
     }
     
     /**
@@ -78,6 +87,51 @@ class FoamParticle extends Phaser.GameObjects.Sprite {
     }
     
     /**
+     * 色混合効果開始
+     */
+    startBlendEffect() {
+        // Softモードでは時間経過でコーヒー色と混合
+        if (this.config.sinkEffect) {
+            this.blendRate = 0.0005; // 混合速度
+        } else {
+            this.blendRate = 0.0001; // 他のモードは遅い混合
+        }
+    }
+    
+    /**
+     * 色混合更新
+     */
+    updateBlend(time, delta) {
+        if (!this.active || !this.isStable) return;
+        
+        // コーヒーとの混合を徐々に進める
+        this.coffeeBlend = Math.min(1, this.coffeeBlend + this.blendRate * delta);
+        
+        // 色を補間
+        const blendedColor = this.lerpColor(0xFFFFFF, 0x8B7355, this.coffeeBlend * 0.3); // 最大30%混合
+        this.setTint(blendedColor);
+    }
+    
+    /**
+     * 2つの色を補間
+     */
+    lerpColor(color1, color2, t) {
+        const r1 = (color1 >> 16) & 0xFF;
+        const g1 = (color1 >> 8) & 0xFF;
+        const b1 = color1 & 0xFF;
+        
+        const r2 = (color2 >> 16) & 0xFF;
+        const g2 = (color2 >> 8) & 0xFF;
+        const b2 = color2 & 0xFF;
+        
+        const r = Math.round(r1 + (r2 - r1) * t);
+        const g = Math.round(g1 + (g2 - g1) * t);
+        const b = Math.round(b1 + (b2 - b1) * t);
+        
+        return (r << 16) | (g << 8) | b;
+    }
+    
+    /**
      * ドリフト更新（流動性シミュレーション）
      */
     updateDrift() {
@@ -93,14 +147,17 @@ class FoamParticle extends Phaser.GameObjects.Sprite {
     /**
      * リセット（オブジェクトプール用）
      */
-    reset(x, y) {
+    reset(x, y, speedScale = 1.0) {
         this.setPosition(x, y);
         this.originalX = x;
         this.originalY = y;
+        this.speedScale = speedScale;
+        this.coffeeBlend = 0;
+        this.setTint(0xFFFFFF);
         
         // 塊効果チェック
-        let actualScale = this.config.initialScale;
-        let actualMaxScale = this.config.maxScale;
+        let actualScale = this.config.initialScale * speedScale;
+        let actualMaxScale = this.config.maxScale * speedScale;
         this.isBlob = false;
         
         if (this.config.blobEffect && Math.random() < (this.config.blobChance || 0)) {
@@ -136,6 +193,7 @@ class FoamParticle extends Phaser.GameObjects.Sprite {
             onComplete: () => {
                 this.isStable = true;
                 this.startSinkEffect();
+                this.startBlendEffect();
             }
         });
     }
@@ -153,5 +211,6 @@ class FoamParticle extends Phaser.GameObjects.Sprite {
         
         // イベントリスナー解除
         this.scene.events.off('update', this.updateDrift, this);
+        this.scene.events.off('update', this.updateBlend, this);
     }
 }
