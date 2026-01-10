@@ -114,19 +114,23 @@ class ResultScene extends Phaser.Scene {
         uiLayer.appendChild(container);
         
         // イベントリスナー
-        document.getElementById('btn-post-gallery').addEventListener('pointerdown', (e) => { e.stopPropagation(); this.postToGallery(); });
-        document.getElementById('btn-share-twitter').addEventListener('pointerdown', (e) => { e.stopPropagation(); this.shareToTwitter(); });
-        document.getElementById('btn-share-line').addEventListener('pointerdown', (e) => { e.stopPropagation(); this.shareToLine(); });
-        document.getElementById('btn-share-insta').addEventListener('pointerdown', (e) => { e.stopPropagation(); this.shareToInstagram(); });
+        // 個別にID指定してリスナーを設定（バブリングによる誤動作を防ぐため、念のため）
+        const bindBtn = (id, handler) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('pointerdown', (e) => { e.stopPropagation(); handler(); });
+        };
         
-        document.getElementById('btn-retry').addEventListener('pointerdown', (e) => {
-            e.stopPropagation();
+        bindBtn('btn-post-gallery', () => this.postToGallery());
+        bindBtn('btn-share-twitter', () => this.shareToTwitter());
+        bindBtn('btn-share-line', () => this.shareToLine());
+        bindBtn('btn-share-insta', () => this.shareToInstagram());
+        
+        bindBtn('btn-retry', () => {
             container.remove();
             this.scene.start('GameScene', { foamType: this.foamType, stageId: this.stageId });
         });
         
-        document.getElementById('btn-title').addEventListener('pointerdown', (e) => {
-            e.stopPropagation();
+        bindBtn('btn-title', () => {
             container.remove();
             this.scene.start('TitleScene');
         });
@@ -185,7 +189,7 @@ class ResultScene extends Phaser.Scene {
         let shareTitle = `「${stage.name}」`;
         if (this.customName) shareTitle = `『${this.customName}』`;
         
-        const text = `☕ ラテアート${shareTitle}を描いたよ！\n${stars} ${this.result.total}点\n\n#ひとふでラテアーティスト`;
+        const text = `☕ ラテアート${shareTitle}を描いたよ！\n${stars} ${this.result.total}点\n\n#ラテアーティスト`;
         const url = window.location.href;
         
         window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
@@ -198,8 +202,9 @@ class ResultScene extends Phaser.Scene {
         let shareTitle = `「${stage.name}」`;
         if (this.customName) shareTitle = `『${this.customName}』`;
         
-        const text = `☕ ラテアート${shareTitle}を描いたよ！\n${stars} ${this.result.total}点\n#ひとふでラテアーティスト`;
-        const url = window.location.href;
+        const text = `☕ ラテアート${shareTitle}を描いたよ！\n${stars} ${this.result.total}点\n#ラテアーティスト`;
+        // const url = window.location.href; // LINEではURLをテキストに含めるのが一般的だが、パラメータとしても渡せる
+         const url = window.location.href; // 修正
         
         // LINE share URL format
         window.open(`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`, '_blank');
