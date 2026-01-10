@@ -10,6 +10,7 @@ class ResultScene extends Phaser.Scene {
         this.result = data.result;
         this.stageId = data.stageId;
         this.foamType = data.foamType;
+        this.customName = data.customName;
     }
     
     create() {
@@ -157,7 +158,7 @@ class ResultScene extends Phaser.Scene {
         
         let scoreString = `${result.total} pts`;
         if (result.isFreeMode) {
-            scoreString = 'Free Draw Mode';
+            scoreString = this.customName ? this.customName : 'Free Draw Mode';
         }
 
         // トータルスコア
@@ -420,7 +421,8 @@ class ResultScene extends Phaser.Scene {
              const frameSize = artFrame.width * scale; // ここは近似
             
             // テキストロゴなど
-             const title = this.add.text(0, 0, 'Latte Art Master', {
+             const titleTextStr = this.customName ? this.customName : 'Latte Art Master';
+             const title = this.add.text(0, 0, titleTextStr, {
                 fontFamily: 'Arial', fontSize: '64px', color: '#D4A574', fontStyle: 'bold'
             }).setOrigin(0.5).setVisible(false);
             
@@ -488,7 +490,13 @@ class ResultScene extends Phaser.Scene {
     shareToTwitter() {
         const stage = StageData[this.stageId];
         const stars = '★'.repeat(this.result.stars) + '☆'.repeat(3 - this.result.stars);
-        const text = `☕ ラテアート「${stage.name}」を描いたよ！\n${stars} ${this.result.total}点\n\n#ひとふでラテアーティスト #ラテアート`;
+        
+        let shareTitle = `「${stage.name}」`;
+        if (this.customName) {
+            shareTitle = `『${this.customName}』`;
+        }
+        
+        const text = `☕ ラテアート${shareTitle}を描いたよ！\n${stars} ${this.result.total}点\n\n#ひとふでラテアーティスト #ラテアート`;
         
         // テキストのみシェア
         this.fallbackTextShare(text, 'twitter');
@@ -496,7 +504,12 @@ class ResultScene extends Phaser.Scene {
     
     shareToLINE() {
         const stage = StageData[this.stageId];
-        const text = `☕ ラテアート「${stage.name}」 ${this.result.total}点`;
+        let shareTitle = `「${stage.name}」`;
+        if (this.customName) {
+            shareTitle = `『${this.customName}』`;
+        }
+        
+        const text = `☕ ラテアート${shareTitle} ${this.result.total}点`;
         
         // テキストのみシェア
         this.fallbackTextShare(text, 'line');

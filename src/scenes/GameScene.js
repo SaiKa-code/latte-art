@@ -200,7 +200,10 @@ class GameScene extends Phaser.Scene {
         const { width } = this.cameras.main;
         
         // タイマー表示
-        this.timerText = this.add.text(width / 2, 80, '20.0', {
+        const stage = StageData[this.stageId];
+        const initialTimeText = stage.isFreeMode ? '∞' : '20.0';
+        
+        this.timerText = this.add.text(width / 2, 80, initialTimeText, {
             fontFamily: 'Arial, sans-serif',
             fontSize: '48px',
             color: '#FFF8F0',
@@ -208,7 +211,6 @@ class GameScene extends Phaser.Scene {
         }).setOrigin(0.5).setDepth(50);
         
         // お題表示
-        const stage = StageData[this.stageId];
         this.add.text(width / 2, 140, `お題: ${stage.name}`, {
             fontFamily: 'Arial, sans-serif',
             fontSize: '24px',
@@ -376,19 +378,21 @@ class GameScene extends Phaser.Scene {
             }
         }
         
-        // タイマー更新
-        this.timeRemaining -= delta;
-        const seconds = Math.max(0, this.timeRemaining / 1000);
-        this.timerText.setText(seconds.toFixed(1));
-        
-        // 残り時間が少ない時の警告色
-        if (seconds < 5) {
-            this.timerText.setColor('#FF6B6B');
-        }
-        
-        // 時間切れ
-        if (this.timeRemaining <= 0 && this.hasDrawn) {
-            this.endGame();
+        // タイマー更新（フリーモード以外）
+        if (!StageData[this.stageId].isFreeMode) {
+            this.timeRemaining -= delta;
+            const seconds = Math.max(0, this.timeRemaining / 1000);
+            this.timerText.setText(seconds.toFixed(1));
+            
+            // 残り時間が少ない時の警告色
+            if (seconds < 5) {
+                this.timerText.setColor('#FF6B6B');
+            }
+            
+            // 時間切れ
+            if (this.timeRemaining <= 0 && this.hasDrawn) {
+                this.endGame();
+            }
         }
         
         // デバッグFPS
@@ -403,6 +407,88 @@ class GameScene extends Phaser.Scene {
         
         this.foamSimulator.stopDrawing();
         
+        // フリーモードなら名前入力
+        if (StageData[this.stageId].isFreeMode) {
+            this.showNameInputModal();
+            return; 
+        }
+
+        this.processGameEnd();
+    }
+
+    showNameInputModal() {
+        // 背景を暗く
+        const overlay = this.add.rectangle(this.cameras.main.width / 2, this.cameras.main.height / 2, 
+            this.cameras.main.width, this.cameras.main.height, 0x000000, 0.7)
+            .setDepth(1000)
+            .setInteractive();
+
+        // 入力コンテナ（HTML要素風のスタイル）
+        const modalX = this.cameras.main.width / 2;
+        const modalY = this.cameras.main.height / 2;
+        
+        const modalBg = this.add.rectangle(modalX, modalY, 320, 220, 0xFFFFFF)
+            .setDepth(1001)
+            .setStrokeStyle(2, 0xD4A574);
+
+        const titleText = this.add.text(modalX, modalY - 70, 'Name Your Art', {
+            fontFamily: 'Arial', fontSize: '24px', color: '#3C2415', fontStyle: 'bold'
+        }).setOrigin(0.5).setDepth(1002);
+
+        // HTML入力フォームの作成
+        const inputElement = document.createElement('input');
+        inputElement.type = 'text';
+        inputElement.placeholder = 'My Masterpiece';
+        inputElement.style.position = 'absolute';
+        inputElement.style.left = '50%';
+        inputElement.style.top = '50%';
+        inputElement.style.transform = 'translate(-50%, -50%)';
+        inputElement.style.width = '200px';
+        inputElement.style.height = '40px';
+        inputElement.style.fontSize = '20px';
+        inputElement.style.padding = '5px';
+        inputElement.style.textAlign = 'center';
+        inputElement.style.border = '2px solid #D4A574';
+        inputElement.style.borderRadius = '5px';
+        inputElement.style.zIndex = '10000'; // 最前面に
+        document.body.appendChild(inputElement);
+        
+        // リサイズ対応（簡易）
+        const updatePosition = () => {
+             // Phaserのcanvas位置に合わせて調整が必要だが、今回は中央固定で簡易実装
+        };
+        inputElement.focus();
+
+        // OKボタン
+        const okBtn = this.add.container(modalX, modalY + 60).setDepth(1002);
+        const btnBg = this.add.rectangle(0, 0, 120, 40, 0x7CB342).setInteractive();
+        const btnText = this.add.text(0, 0, 'OK', { fontSize: '20px', color: '#FFFFFF' }).setOrigin(0.5);
+        okBtn.add([btnBg, btnText]);
+
+        const submitName = () => {
+            const name = inputElement.value || 'Untitled Art';
+            // クリーンアップ
+            document.body.removeChild(inputElement);
+            overlay.destroy();
+            modalBg.destroy();
+            titleText.destroy();
+            okBtn.destroy();
+            
+            // 次へ
+            this.processGameEnd(name);
+        };
+
+        btnBg.on('pointerdown', submitName);
+        
+        // Enterキー対応
+        inputElement.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                submitName();
+            }
+        });
+    }
+
+    processGameEnd(customName = null) {
         // 結果計算
         const result = this.scoringSystem.calculateFinalScore();
         
@@ -443,7 +529,8 @@ class GameScene extends Phaser.Scene {
                             this.scene.start('ResultScene', {
                                 result: result,
                                 stageId: this.stageId,
-                                foamType: this.foamType
+                                foamType: this.foamType,
+                                customName: customName
                             });
                         });
                     });
