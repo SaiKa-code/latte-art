@@ -8,7 +8,7 @@
     />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <title>ひとふでラテアーティスト</title>
+    <title>ラテアーティスト</title>
     <style>
       * {
         margin: 0;
@@ -37,9 +37,14 @@
         display: block;
       }
     </style>
+    <link rel="stylesheet" href="css/style.css">
   </head>
   <body>
-    <div id="game-container"></div>
+    <!-- Game Container (Canvas will be injected here) -->
+    <div id="game-container">
+        <!-- UI Overlay Layer is INSIDE game-container to stick with it -->
+        <div id="ui-layer"></div>
+    </div>
 
     <!-- Phaser 3 CDN -->
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.70.0/dist/phaser.min.js"></script>

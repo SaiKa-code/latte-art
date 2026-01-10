@@ -1,5 +1,5 @@
 /**
- * ゲームシーン - メインプレイ
+ * ゲームシーン - メインプレイ (HTML UI版)
  */
 class GameScene extends Phaser.Scene {
     constructor() {
@@ -15,11 +15,11 @@ class GameScene extends Phaser.Scene {
     create() {
         const { width, height } = this.cameras.main;
         
-        // 背景
+        // 背景 (Canvas)
         this.add.rectangle(width / 2, height / 2, width, height, GameConfig.colors.bgDark);
         this.createWoodPattern();
         
-        // カップ
+        // カップ (Canvas)
         this.cup = this.add.image(GameConfig.cup.x, GameConfig.cup.y, 'cup');
         this.cup.setDepth(1);
         
@@ -49,8 +49,8 @@ class GameScene extends Phaser.Scene {
         // 入力設定
         this.setupInput();
         
-        // UI
-        this.createUI();
+        // HTML UI作成
+        this.createHTMLUI();
         
         // ミルクピッチャー作成
         this.createMilkPitcher();
@@ -184,7 +184,6 @@ class GameScene extends Phaser.Scene {
             this.updateMilkPitcher(0, 0, false);
             if (this.foamSimulator.isDrawing) {
                 this.foamSimulator.stopDrawing();
-                // 一筆書き終了は廃止 - 完成ボタンで終了する
             }
         });
     }
@@ -196,135 +195,97 @@ class GameScene extends Phaser.Scene {
         return dist < GameConfig.cup.radius - 30;
     }
     
-    createUI() {
-        const { width } = this.cameras.main;
+    createHTMLUI() {
+        const uiLayer = document.getElementById('ui-layer');
         
-        // タイマー表示
+        // 既存クリーンアップ
+        const oldUI = document.getElementById('game-ui');
+        if (oldUI) oldUI.remove();
+        
+        const container = document.createElement('div');
+        container.id = 'game-ui';
+        container.style.position = 'absolute';
+        container.style.top = '0';
+        container.style.left = '0';
+        container.style.width = '100%';
+        container.style.height = '100%';
+        container.style.pointerEvents = 'none'; // メインコンテナはクリック透過
+        container.style.display = 'flex';
+        container.style.flexDirection = 'column';
+        container.style.justifyContent = 'space-between'; // Top and Bottom
+        container.style.padding = '20px 0'; // Safe area
+        
         const stage = StageData[this.stageId];
-        const initialTimeText = stage.isFreeMode ? '∞' : '20.0';
+        const isFreeMode = stage.isFreeMode;
         
-        this.timerText = this.add.text(width / 2, 80, initialTimeText, {
-            fontFamily: 'Arial, sans-serif',
-            fontSize: '48px',
-            color: '#FFF8F0',
-            fontStyle: 'bold'
-        }).setOrigin(0.5).setDepth(50);
-        
-        // お題表示
-        this.add.text(width / 2, 140, `お題: ${stage.name}`, {
-            fontFamily: 'Arial, sans-serif',
-            fontSize: '24px',
-            color: '#D4A574'
-        }).setOrigin(0.5).setDepth(50);
-        
-        // 硬さ表示
-        this.add.text(width / 2, 180, `${FoamPresets[this.foamType].label}`, {
-            fontFamily: 'Arial, sans-serif',
-            fontSize: '18px',
-            color: '#888888'
-        }).setOrigin(0.5).setDepth(50);
-        
-        // 説明
-        this.instructionText = this.add.text(width / 2, 1080, '自由に描いて\n完成したらボタンを押してね！', {
-            fontFamily: 'Arial, sans-serif',
-            fontSize: '20px',
-            color: '#FFF8F0',
-            align: 'center'
-        }).setOrigin(0.5).setDepth(50);
-        
-        // 完成ボタン
-        this.createCompleteButton();
-        
-        // ミルクジャグアイコンボタン
-        this.createMilkJugButton();
-    }
-    
-    createCompleteButton() {
-        const { width } = this.cameras.main;
-        
-        const container = this.add.container(width / 2, 1180);
-        
-        const bg = this.add.rectangle(0, 0, 240, 70, 0x7CB342, 1);
-        bg.setStrokeStyle(3, 0xFFFFFF, 0.3);
-        
-        const text = this.add.text(0, 0, '完成！', {
-            fontFamily: 'Arial, sans-serif',
-            fontSize: '32px',
-            color: '#FFFFFF',
-            fontStyle: 'bold'
-        }).setOrigin(0.5);
-        
-        container.add([bg, text]);
-        container.setSize(240, 70);
-        container.setInteractive();
-        container.setDepth(50);
-        
-        // ホバーエフェクト
-        container.on('pointerover', () => {
-            this.tweens.add({
-                targets: container,
-                scale: 1.05,
-                duration: 100
-            });
-        });
-        
-        container.on('pointerout', () => {
-            this.tweens.add({
-                targets: container,
-                scale: 1,
-                duration: 100
-            });
-        });
-        
-        // クリックで完成
-        container.on('pointerdown', () => {
-            HapticManager.vibrate([20]);
-            this.tweens.add({
-                targets: container,
-                scale: 0.95,
-                duration: 50,
-                yoyo: true,
-                onComplete: () => {
-                    this.endGame();
-                }
-            });
-        });
-        
-        // 脈動アニメーション
-        this.tweens.add({
-            targets: container,
-            scale: 1.02,
-            duration: 600,
-            yoyo: true,
-            repeat: -1,
-            ease: 'Sine.easeInOut'
-        });
-        
-        this.completeButton = container;
-    }
-    
-    createMilkJugButton() {
-        const { width } = this.cameras.main;
-        
-        // アイコンボタン作成
-        this.milkJugButton = this.add.image(width - 40, 80, this.showMilkPitcher ? 'milk_jug_icon_active' : 'milk_jug_icon');
-        this.milkJugButton.setDepth(100);
-        this.milkJugButton.setInteractive({ useHandCursor: true });
-        
-        // クリック時のトグル処理
-        this.milkJugButton.on('pointerdown', (pointer) => {
-            pointer.event.stopPropagation();
-            this.showMilkPitcher = !this.showMilkPitcher;
-            this.milkJugButton.setTexture(this.showMilkPitcher ? 'milk_jug_icon_active' : 'milk_jug_icon');
+        container.innerHTML = `
+            <div class="game-hud" style="position:relative; pointer-events:none; z-index:50;">
+                <div class="hud-timer" id="timer-display">${isFreeMode ? '∞' : '20.0'}</div>
+                <div class="hud-sub">Target: ${stage.name}</div>
+                <div class="hud-sub">Foam: ${FoamPresets[this.foamType].label}</div>
+            </div>
             
-            // フィードバックアニメーション
-            this.tweens.add({
-                targets: this.milkJugButton,
-                scale: 1.2,
-                duration: 100,
-                yoyo: true
-            });
+            <button class="btn-milk-jug ${this.showMilkPitcher ? 'active' : ''}" id="btn-jug" title="Toggle Milk Jug" style="position:absolute; top:20px; right:20px; pointer-events:auto; z-index:60;">
+                🥛
+            </button>
+            
+            <div class="game-controls" style="position:relative; pointer-events:none; z-index:50; padding-bottom: 20px;">
+                <p class="instruction-text" id="instruction-text" style="pointer-events:none;">
+                    自由に描いて<br>完成したらボタンを押してね！
+                </p>
+                <button class="btn-complete" id="btn-complete" style="pointer-events:auto;">FINISH</button>
+            </div>
+        `;
+        
+        uiLayer.appendChild(container);
+        
+        // イベントリスナー (pointerdownへ変更)
+        document.getElementById('btn-complete').addEventListener('pointerdown', (e) => {
+             e.stopPropagation();
+             HapticManager.vibrate([20]);
+             this.completeAnimation();
         });
+        
+        const jugBtn = document.getElementById('btn-jug');
+        jugBtn.addEventListener('pointerdown', (e) => {
+            e.stopPropagation(); // ゲーム内クリックへの伝播防止
+            this.showMilkPitcher = !this.showMilkPitcher;
+            this.updateMilkPitcherPosition(); // 位置更新
+            jugBtn.classList.toggle('active');
+            
+            // アニメーション
+            jugBtn.animate([
+                { transform: 'scale(1)' },
+                { transform: 'scale(1.2)' },
+                { transform: 'scale(1)' }
+            ], { duration: 200 });
+        });
+        
+        this.htmlUI = {
+            timer: document.getElementById('timer-display'),
+            instruction: document.getElementById('instruction-text'),
+            completeBtn: document.getElementById('btn-complete'),
+            jugBtn: jugBtn,
+            container: container
+        };
+    }
+    
+    // ... completeAnimation definition ...
+
+    // Helper to ensure pitcher is visible/hidden correctly
+    updateMilkPitcherPosition() {
+        const p = this.input.activePointer;
+        this.updateMilkPitcher(p.x, p.y, true);
+    }
+
+    
+    completeAnimation() {
+        const btn = this.htmlUI.completeBtn;
+        btn.animate([
+            { transform: 'scale(1)' },
+            { transform: 'scale(0.95)' },
+            { transform: 'scale(1)' }
+        ], { duration: 100 }).onfinish = () => this.endGame();
     }
     
     createMilkPitcher() {
@@ -379,25 +340,20 @@ class GameScene extends Phaser.Scene {
         }
         
         // タイマー更新（フリーモード以外）
-        if (!StageData[this.stageId].isFreeMode) {
+        if (!StageData[this.stageId].isFreeMode && this.htmlUI) {
             this.timeRemaining -= delta;
             const seconds = Math.max(0, this.timeRemaining / 1000);
-            this.timerText.setText(seconds.toFixed(1));
+            this.htmlUI.timer.textContent = seconds.toFixed(1);
             
             // 残り時間が少ない時の警告色
             if (seconds < 5) {
-                this.timerText.setColor('#FF6B6B');
+                this.htmlUI.timer.classList.add('urgent');
             }
             
             // 時間切れ
             if (this.timeRemaining <= 0 && this.hasDrawn) {
                 this.endGame();
             }
-        }
-        
-        // デバッグFPS
-        if (GameConfig.debug && this.fpsText) {
-            this.fpsText.setText(`FPS: ${Math.round(this.game.loop.actualFps)}`);
         }
     }
     
@@ -417,104 +373,63 @@ class GameScene extends Phaser.Scene {
     }
 
     showNameInputModal() {
-        // 背景を暗く
-        const overlay = this.add.rectangle(this.cameras.main.width / 2, this.cameras.main.height / 2, 
-            this.cameras.main.width, this.cameras.main.height, 0x000000, 0.7)
-            .setDepth(1000)
-            .setInteractive();
+        const uiLayer = document.getElementById('ui-layer');
+        // 既存UIを隠す
+        this.htmlUI.container.classList.add('hidden');
 
-        // 入力コンテナ（HTML要素風のスタイル）
-        const modalX = this.cameras.main.width / 2;
-        const modalY = this.cameras.main.height / 2;
+        const modal = document.createElement('div');
+        modal.className = 'scene-container';
+        modal.innerHTML = `
+            <div class="glass-panel" style="text-align:center;">
+                <h2>Name Your Art</h2>
+                <input type="text" id="art-name-input" placeholder="My Masterpiece" 
+                    style="margin: 20px 0; padding: 10px; font-size: 1.2rem; border-radius: 8px; border: 1px solid #d4a574; background: rgba(255,255,255,0.9); width: 80%; text-align: center;">
+                <button class="btn-primary" id="confirm-name-btn">OK</button>
+            </div>
+        `;
+        uiLayer.appendChild(modal);
         
-        const modalBg = this.add.rectangle(modalX, modalY, 320, 220, 0xFFFFFF)
-            .setDepth(1001)
-            .setStrokeStyle(2, 0xD4A574);
-
-        const titleText = this.add.text(modalX, modalY - 70, 'Name Your Art', {
-            fontFamily: 'Arial', fontSize: '24px', color: '#3C2415', fontStyle: 'bold'
-        }).setOrigin(0.5).setDepth(1002);
-
-        // HTML入力フォームの作成
-        const inputElement = document.createElement('input');
-        inputElement.type = 'text';
-        inputElement.placeholder = 'My Masterpiece';
-        inputElement.style.position = 'absolute';
-        inputElement.style.left = '50%';
-        inputElement.style.top = '50%';
-        inputElement.style.transform = 'translate(-50%, -50%)';
-        inputElement.style.width = '200px';
-        inputElement.style.height = '40px';
-        inputElement.style.fontSize = '20px';
-        inputElement.style.padding = '5px';
-        inputElement.style.textAlign = 'center';
-        inputElement.style.border = '2px solid #D4A574';
-        inputElement.style.borderRadius = '5px';
-        inputElement.style.zIndex = '10000'; // 最前面に
-        document.body.appendChild(inputElement);
+        const input = document.getElementById('art-name-input');
+        input.focus();
         
-        // リサイズ対応（簡易）
-        const updatePosition = () => {
-             // Phaserのcanvas位置に合わせて調整が必要だが、今回は中央固定で簡易実装
-        };
-        inputElement.focus();
-
-        // OKボタン
-        const okBtn = this.add.container(modalX, modalY + 60).setDepth(1002);
-        const btnBg = this.add.rectangle(0, 0, 120, 40, 0x7CB342).setInteractive();
-        const btnText = this.add.text(0, 0, 'OK', { fontSize: '20px', color: '#FFFFFF' }).setOrigin(0.5);
-        okBtn.add([btnBg, btnText]);
-
-        const submitName = () => {
-            const name = inputElement.value || 'Untitled Art';
-            // クリーンアップ
-            document.body.removeChild(inputElement);
-            overlay.destroy();
-            modalBg.destroy();
-            titleText.destroy();
-            okBtn.destroy();
-            
-            // 次へ
+        const submit = () => {
+            const name = input.value || 'Untitled Art';
+            modal.remove();
             this.processGameEnd(name);
         };
-
-        btnBg.on('pointerdown', submitName);
         
-        // Enterキー対応
-        inputElement.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                submitName();
-            }
+        document.getElementById('confirm-name-btn').addEventListener('pointerdown', (e) => {
+             e.stopPropagation();
+             submit();
         });
+        input.addEventListener('keydown', (e) => { if(e.key === 'Enter') submit(); });
     }
 
     processGameEnd(customName = null) {
+        // HTML UI削除
+        const ui = document.getElementById('game-ui');
+        if (ui) ui.remove();
+
         // 結果計算
         const result = this.scoringSystem.calculateFinalScore();
         
         // 触覚フィードバック
         HapticManager.onComplete(result.stars);
         
-        // 終了演出後、結果画面へ
+        // カップを強調
         this.tweens.add({
             targets: this.cup,
             scale: 1.1,
             duration: 300,
             yoyo: true,
             onComplete: () => {
-                // UIを非表示にしてからスナップショット
-                this.timerText.setVisible(false);
-                this.instructionText.setVisible(false);
-                this.completeButton.setVisible(false);
-                this.milkJugButton.setVisible(false);
-                if (this.fpsText) this.fpsText.setVisible(false);
+                // ガイド非表示
                 if (this.guideGraphics) this.guideGraphics.setVisible(false);
                 
-                // ガイドラインのポイントも非表示（デバッグ用）
-                // 待機してからスナップショット（描画更新待ち）
-                this.time.delayedCall(50, () => {
+                // スナップショット撮影
+                this.time.delayedCall(100, () => {
                     const cup = GameConfig.cup;
-                    const margin = 20; // 少し余裕を持たせる
+                    const margin = 20; 
                     const size = (cup.radius * 2) + (margin * 2);
                     const x = cup.x - cup.radius - margin;
                     const y = cup.y - cup.radius - margin;
@@ -525,13 +440,11 @@ class GameScene extends Phaser.Scene {
                         }
                         this.textures.addImage('result_art', image);
                         
-                        this.time.delayedCall(500, () => {
-                            this.scene.start('ResultScene', {
-                                result: result,
-                                stageId: this.stageId,
-                                foamType: this.foamType,
-                                customName: customName
-                            });
+                        this.scene.start('ResultScene', {
+                            result: result,
+                            stageId: this.stageId,
+                            foamType: this.foamType,
+                            customName: customName
                         });
                     });
                 });
