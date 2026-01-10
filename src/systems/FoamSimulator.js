@@ -71,13 +71,19 @@ class FoamSimulator {
                 speed = distance / realDt;
                 this.velocityTracker.addSample(speed);
                 
-                // 移動があった場合、距離ベースで生成
-                if (distance > 2) {
-                     this.spawnFoamAlongPath(smoothed.x, smoothed.y);
-                     this.timeAccumulator = 0; // 移動したら蓄積時間をリセット
-                } else if (dt) {
-                    // 移動がほぼない場合、時間ベースで生成（注ぎ続ける）
-                    this.spawnFoamStationary(smoothed.x, smoothed.y, dt);
+                let spawnedCount = 0;
+                
+                // 移動がある場合、距離ベースでの生成を試みる
+                if (distance > 0.5) {
+                     spawnedCount = this.spawnFoamAlongPath(smoothed.x, smoothed.y);
+                }
+                
+                // 距離ベースで生成されなかった場合（移動が遅い、または止まっている）、
+                // 時間ベースでの生成を行う（注ぎ続ける表現）
+                if (spawnedCount > 0) {
+                     this.timeAccumulator = 0; // 移動して生成できたら時間蓄積はリセット
+                } else {
+                     this.spawnFoamStationary(smoothed.x, smoothed.y, dt);
                 }
             }
         } else {
@@ -185,6 +191,8 @@ class FoamSimulator {
             this.lastPoint = { x, y };
         }
         // numFoams === 0 の場合は lastPoint を更新しない（距離を蓄積させる）
+        
+        return numFoams;
     }
     
     /**

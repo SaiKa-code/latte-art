@@ -329,6 +329,7 @@ class ResultScene extends Phaser.Scene {
         modal.add([modalBg, title]);
         
         // ボタン配置グリッド
+        // ボタン配置グリッド
         const buttons = [
             { label: 'Instagram', icon: '📸', color: 0xE1306C, action: () => this.shareToInstagram() },
             { label: 'X (Twitter)', icon: '𝕏', color: 0x000000, action: () => this.shareToTwitter() },
@@ -391,6 +392,7 @@ class ResultScene extends Phaser.Scene {
         parent.add(container);
     }
     
+
     /**
      * Instagram / 画像保存 シェア機能
      */
@@ -480,68 +482,27 @@ class ResultScene extends Phaser.Scene {
                 this.showToast('Error generating image');
             });
     }
+
     
-    // ... Twitter/LINE (既存ロジック流用) ...
+    // ... Twitter/LINE
     shareToTwitter() {
         const stage = StageData[this.stageId];
         const stars = '★'.repeat(this.result.stars) + '☆'.repeat(3 - this.result.stars);
         const text = `☕ ラテアート「${stage.name}」を描いたよ！\n${stars} ${this.result.total}点\n\n#ひとふでラテアーティスト #ラテアート`;
         
-        // 画像付きシェアを試行
-        this.shareWithImage(text, 'twitter');
+        // テキストのみシェア
+        this.fallbackTextShare(text, 'twitter');
     }
     
     shareToLINE() {
         const stage = StageData[this.stageId];
         const text = `☕ ラテアート「${stage.name}」 ${this.result.total}点`;
         
-        // 画像付きシェアを試行
-        this.shareWithImage(text, 'line');
+        // テキストのみシェア
+        this.fallbackTextShare(text, 'line');
     }
     
-    /**
-     * 画像付きシェア（共通処理）
-     */
-    shareWithImage(text, platform) {
-        // 画像がない、またはWeb Share API非対応の場合は即座にテキストシェア（ポップアップブロック回避のため同期実行）
-        if (!this.textures.exists('result_art') || !navigator.canShare) {
-            this.fallbackTextShare(text, platform);
-            if (this.textures.exists('result_art')) {
-                this.showToast('画像は "Save Image" から保存してね！');
-            }
-            return;
-        }
-        
-        // ゲームのcanvasから画像を取得
-        this.game.renderer.snapshot((image) => {
-            fetch(image.src)
-                .then(res => res.blob())
-                .then(blob => {
-                    const file = new File([blob], 'latte_art.png', { type: 'image/png' });
-                    
-                    // Web Share API実行
-                    if (navigator.canShare({ files: [file] })) {
-                        navigator.share({
-                            files: [file],
-                            title: 'My Latte Art',
-                            text: text
-                        }).catch(err => {
-                            console.log('Share cancelled or failed:', err);
-                            // ここでのフォールバックは非同期後のためブロックされる可能性があるが試行する
-                            this.fallbackTextShare(text, platform);
-                        });
-                    } else {
-                        // ファイル共有非対応
-                        this.fallbackTextShare(text, platform);
-                        this.showToast('画像は "Save Image" から保存してね！');
-                    }
-                })
-                .catch(err => {
-                    console.error('Image share failed:', err);
-                    this.fallbackTextShare(text, platform);
-                });
-        });
-    }
+
     
     /**
      * テキストのみのフォールバックシェア
