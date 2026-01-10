@@ -22,10 +22,15 @@ class GalleryScene extends Phaser.Scene {
         }).setOrigin(0.5);
 
         // 戻るボタン
-        const backBtn = this.add.container(60, 60).setInteractive();
+        const backBtn = this.add.container(60, 60);
+        const backBg = this.add.circle(0, 0, 40, 0x000000, 0.5); // 背景を追加して押しやすく
         const backText = this.add.text(0, 0, '←', { fontSize: '40px', color: '#FFFFFF' }).setOrigin(0.5);
-        backBtn.add(backText);
+        backBtn.add([backBg, backText]);
+        backBtn.setSize(80, 80);
+        backBtn.setInteractive({ useHandCursor: true });
+        
         backBtn.on('pointerdown', () => {
+            HapticManager.vibrate([10]);
             this.scene.start('TitleScene');
         });
 

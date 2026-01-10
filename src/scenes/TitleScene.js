@@ -221,7 +221,7 @@ class TitleScene extends Phaser.Scene {
     createGalleryButton(x, y) {
         const container = this.add.container(x, y);
         
-        const text = this.add.text(0, 0, 'View Gallery', {
+        const text = this.add.text(0, 0, '他の人の作品を見る', {
             fontFamily: 'Arial, sans-serif',
             fontSize: '24px',
             color: '#D4A574',
@@ -229,10 +229,10 @@ class TitleScene extends Phaser.Scene {
         }).setOrigin(0.5);
         
         // Underline
-        const line = this.add.rectangle(0, 20, 140, 2, 0xD4A574);
+        const line = this.add.rectangle(0, 20, 240, 2, 0xD4A574);
         
         container.add([text, line]);
-        container.setSize(160, 50);
+        container.setSize(260, 50);
         container.setInteractive({ useHandCursor: true });
         
         container.on('pointerdown', () => {

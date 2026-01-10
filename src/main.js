@@ -17,7 +17,8 @@ window.onload = () => {
             PreloadScene,
             TitleScene,
             GameScene,
-            ResultScene
+            ResultScene,
+            GalleryScene
         ],
         input: {
             activePointers: 1
