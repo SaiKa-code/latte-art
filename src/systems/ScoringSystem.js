@@ -116,6 +116,18 @@ class ScoringSystem {
      * 最終スコア計算
      */
     calculateFinalScore() {
+        // フリーモードの場合
+        if (this.stageData.isFreeMode) {
+            return {
+                total: 0,
+                coverage: 0,
+                forbidden: 0,
+                beauty: 100,
+                stars: 3,
+                isFreeMode: true
+            };
+        }
+
         // 1. カバー率 (50%)
         const coverageRatio = this.stats.coveredPoints / this.stats.totalWeight;
         const coverageScore = coverageRatio * 50;

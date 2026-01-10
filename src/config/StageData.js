@@ -26,6 +26,17 @@ const StageData = {
         difficulty: 3,
         recommendedFoam: 'hard',
         hitPoints: generateBearPoints(),
+        guidePaths: generateBearPaths(),
+        forbiddenZones: []
+    },
+    free: {
+        id: 'free',
+        name: 'フリー',
+        difficulty: 0,
+        recommendedFoam: 'normal',
+        isFreeMode: true,
+        hitPoints: [],
+        guidePaths: [],
         forbiddenZones: []
     }
 };
@@ -84,40 +95,54 @@ function generateLeafPoints() {
 }
 
 /**
- * クマの当たり判定ポイント生成
+ * クマのパス生成（パーツごと）
  */
-function generateBearPoints() {
-    const points = [];
+function generateBearPaths() {
+    const paths = [];
     
     // 顔（円）
+    const facePoints = [];
     for (let i = 0; i < 30; i++) {
         const t = (i / 30) * Math.PI * 2;
-        points.push({
+        facePoints.push({
             x: 0.5 + Math.cos(t) * 0.25,
             y: 0.55 + Math.sin(t) * 0.25,
             weight: 1.0
         });
     }
+    paths.push(facePoints);
     
     // 耳（左）
+    const leftEarPoints = [];
     for (let i = 0; i < 15; i++) {
         const t = (i / 15) * Math.PI * 2;
-        points.push({
+        leftEarPoints.push({
             x: 0.3 + Math.cos(t) * 0.08,
             y: 0.32 + Math.sin(t) * 0.08,
             weight: 1.0
         });
     }
+    paths.push(leftEarPoints);
     
     // 耳（右）
+    const rightEarPoints = [];
     for (let i = 0; i < 15; i++) {
         const t = (i / 15) * Math.PI * 2;
-        points.push({
+        rightEarPoints.push({
             x: 0.7 + Math.cos(t) * 0.08,
             y: 0.32 + Math.sin(t) * 0.08,
             weight: 1.0
         });
     }
+    paths.push(rightEarPoints);
     
-    return points;
+    return paths;
+}
+
+/**
+ * クマの当たり判定ポイント生成（フラット）
+ */
+function generateBearPoints() {
+    // 複数のパスを1つの配列に結合
+    return generateBearPaths().reduce((acc, val) => acc.concat(val), []);
 }

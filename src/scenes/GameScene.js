@@ -111,26 +111,38 @@ class GameScene extends Phaser.Scene {
         // ポイントを線で結ぶ
         graphics.lineStyle(3, 0xFFFFFF, 0.3);
         
-        const points = stage.hitPoints;
-        if (points.length > 0) {
-            const firstPoint = points[0];
-            const startX = cupBounds.x + (firstPoint.x - 0.5) * cupBounds.width;
-            const startY = cupBounds.y + (firstPoint.y - 0.5) * cupBounds.height;
-            graphics.moveTo(startX, startY);
-            
-            for (let i = 1; i < points.length; i++) {
-                const p = points[i];
-                const x = cupBounds.x + (p.x - 0.5) * cupBounds.width;
-                const y = cupBounds.y + (p.y - 0.5) * cupBounds.height;
-                graphics.lineTo(x, y);
+        if (stage.guidePaths) {
+            // パスが個別に定義されている場合（くまなど）
+            for (const path of stage.guidePaths) {
+                this.drawPath(graphics, path, cupBounds);
             }
-            
-            // 閉じる
-            graphics.lineTo(startX, startY);
+        } else {
+            // 一筆書きの場合（ハート、リーフなど）
+            this.drawPath(graphics, stage.hitPoints, cupBounds);
         }
         
         graphics.strokePath();
         this.guideGraphics = graphics;
+    }
+
+    drawPath(graphics, points, cupBounds) {
+        if (!points || points.length === 0) return;
+
+        const firstPoint = points[0];
+        const startX = cupBounds.x + (firstPoint.x - 0.5) * cupBounds.width;
+        const startY = cupBounds.y + (firstPoint.y - 0.5) * cupBounds.height;
+        
+        graphics.moveTo(startX, startY);
+        
+        for (let i = 1; i < points.length; i++) {
+            const p = points[i];
+            const x = cupBounds.x + (p.x - 0.5) * cupBounds.width;
+            const y = cupBounds.y + (p.y - 0.5) * cupBounds.height;
+            graphics.lineTo(x, y);
+        }
+        
+        // 閉じる
+        graphics.lineTo(startX, startY);
     }
     
     createDebugOverlay() {
@@ -396,11 +408,30 @@ class GameScene extends Phaser.Scene {
             duration: 300,
             yoyo: true,
             onComplete: () => {
-                this.time.delayedCall(500, () => {
-                    this.scene.start('ResultScene', {
-                        result: result,
-                        stageId: this.stageId,
-                        foamType: this.foamType
+                // UIを非表示にしてからスナップショット
+                this.timerText.setVisible(false);
+                this.instructionText.setVisible(false);
+                this.completeButton.setVisible(false);
+                this.milkJugButton.setVisible(false);
+                if (this.fpsText) this.fpsText.setVisible(false);
+                if (this.guideGraphics) this.guideGraphics.setVisible(false);
+                
+                // ガイドラインのポイントも非表示（デバッグ用）
+                // 待機してからスナップショット（描画更新待ち）
+                this.time.delayedCall(50, () => {
+                    this.game.renderer.snapshot((image) => {
+                        if (this.textures.exists('result_art')) {
+                            this.textures.remove('result_art');
+                        }
+                        this.textures.addImage('result_art', image);
+                        
+                        this.time.delayedCall(500, () => {
+                            this.scene.start('ResultScene', {
+                                result: result,
+                                stageId: this.stageId,
+                                foamType: this.foamType
+                            });
+                        });
                     });
                 });
             }

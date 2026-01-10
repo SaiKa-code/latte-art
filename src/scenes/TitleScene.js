@@ -47,11 +47,11 @@ class TitleScene extends Phaser.Scene {
         }).setOrigin(0.5);
         
         this.stageButtons = {};
-        const stages = ['heart', 'leaf', 'bear'];
-        const stageEmojis = { heart: '❤️', leaf: '🌿', bear: '🐻' };
+        const stages = ['heart', 'leaf', 'bear', 'free'];
+        const stageEmojis = { heart: '❤️', leaf: '🌿', bear: '🐻', free: '🎨' };
         
         stages.forEach((stage, index) => {
-            const x = width / 2 + (index - 1) * 150;
+            const x = width / 2 + (index - 1.5) * 120;
             const btn = this.createStageButton(x, 530, stageEmojis[stage], stage);
             this.stageButtons[stage] = btn;
         });
