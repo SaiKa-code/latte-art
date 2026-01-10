@@ -208,11 +208,22 @@ class ResultScene extends Phaser.Scene {
     shareToInstagram() {
         // 画像保存（インスタへの直接シェアはWebでは不可なので）
          const texture = this.textures.get('result_art');
-         const img = texture.getSourceImage();
+         const source = texture.getSourceImage();
+         
          const link = document.createElement('a');
          link.download = 'latte_art.png';
-         link.href = img.toDataURL();
+         
+         if (source instanceof HTMLCanvasElement) {
+             link.href = source.toDataURL();
+         } else {
+             // HTMLImageElementの場合、srcがdataURLになっているはず
+             link.href = source.src;
+         }
+         
+         document.body.appendChild(link); // Firefox等での互換性のため追加
          link.click();
+         document.body.removeChild(link);
+         
          this.showToast('Image Saved! 📸');
     }
     

@@ -560,4 +560,190 @@ h1, h2, h3 {
     border-color: var(--color-accent-gold);
 }
 
-.btn-text-nav i { font-style: normal; font-size: 1.1em; }
+/* =========================================
+   Game Scene Premium Redesign
+   ========================================= */
+
+/* Top HUD Container */
+.game-hud-container {
+    position: absolute;
+    top: 20px;
+    left: 0;
+    width: 100%;
+    display: flex;
+    justify-content: center; /* Center initially, can spread if needed */
+    gap: 15px;
+    pointer-events: none;
+    z-index: 50;
+    padding: 0 20px;
+}
+
+/* Glass Pill (Timer & Target) */
+.glass-pill {
+    background: rgba(45, 36, 32, 0.6);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 50px;
+    padding: 8px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    color: var(--color-text-light);
+    font-family: 'Lato', sans-serif;
+    transition: all 0.3s ease;
+}
+
+.glass-pill.highlight {
+    border-color: var(--color-accent-gold);
+    box-shadow: 0 0 15px rgba(212, 165, 116, 0.3);
+}
+
+.pill-icon {
+    font-size: 1.2rem;
+}
+
+.pill-text {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.pill-sub {
+    font-size: 0.8rem;
+    color: rgba(255,255,255,0.7);
+    font-weight: 400;
+    margin-left: 5px;
+    border-left: 1px solid rgba(255,255,255,0.2);
+    padding-left: 10px;
+}
+
+/* Timer Urgent State */
+.hud-timer.urgent {
+    color: #ff6b6b;
+    text-shadow: 0 0 10px rgba(255, 107, 107, 0.5);
+    animation: pulse 1s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+/* FAB (Floating Action Button) - Milk Toggle */
+.btn-fab {
+    position: absolute;
+    top: 100px; /* Positioned below HUD */
+    right: 20px;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0.05) 100%);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.2);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    color: #fff;
+    font-size: 2rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    z-index: 60;
+    pointer-events: auto;
+}
+
+.btn-fab:hover {
+    transform: scale(1.1) rotate(5deg);
+    background: rgba(255,255,255,0.2);
+    border-color: var(--color-accent-gold);
+}
+
+.btn-fab:active {
+    transform: scale(0.95);
+}
+
+.btn-fab.active {
+    background: var(--color-accent-gold);
+    color: #2d2420;
+    box-shadow: 0 0 20px rgba(212, 165, 116, 0.6);
+}
+
+/* Instruction Toast */
+.instruction-toast {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(5px);
+    padding: 15px 30px;
+    border-radius: 30px;
+    color: #fff;
+    font-size: 1.1rem;
+    text-align: center;
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0;
+    animation: toastFade 4s ease forwards;
+    width: 80%;
+    max-width: 300px;
+    border: 1px solid rgba(255,255,255,0.1);
+}
+
+@keyframes toastFade {
+    0% { opacity: 0; transform: translate(-50%, -40%); }
+    10% { opacity: 1; transform: translate(-50%, -50%); }
+    80% { opacity: 1; transform: translate(-50%, -50%); }
+    100% { opacity: 0; transform: translate(-50%, -60%); }
+}
+
+/* Finish Button (Bottom) */
+.btn-finish-container {
+    position: absolute;
+    bottom: 30px;
+    left: 0;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    z-index: 50;
+    pointer-events: none; /* Container pass-through */
+    padding: 0 20px;
+}
+
+.btn-finish {
+    background: linear-gradient(135deg, #d4a574 0%, #8d6e4e 100%);
+    color: #fff;
+    border: none;
+    padding: 16px 40px;
+    border-radius: 50px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 5px 20px rgba(212, 165, 116, 0.4);
+    transition: all 0.3s ease;
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn-finish:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 30px rgba(212, 165, 116, 0.6);
+    filter: brightness(1.1);
+}
+
+.btn-finish:active {
+    transform: translateY(-1px);
+}
+
+.btn-finish i {
+    font-style: normal;
+    font-size: 1.2em;
+}

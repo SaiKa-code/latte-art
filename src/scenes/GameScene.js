@@ -204,42 +204,50 @@ class GameScene extends Phaser.Scene {
         
         const container = document.createElement('div');
         container.id = 'game-ui';
-        container.style.position = 'absolute';
-        container.style.top = '0';
-        container.style.left = '0';
-        container.style.width = '100%';
-        container.style.height = '100%';
-        container.style.pointerEvents = 'none'; // メインコンテナはクリック透過
-        container.style.display = 'flex';
-        container.style.flexDirection = 'column';
-        container.style.justifyContent = 'space-between'; // Top and Bottom
-        container.style.padding = '20px 0'; // Safe area
+        container.className = 'scene-container';
+        container.style.pointerEvents = 'none'; // Pass through
         
         const stage = StageData[this.stageId];
         const isFreeMode = stage.isFreeMode;
+        const foamLabel = FoamPresets[this.foamType].label;
         
         container.innerHTML = `
-            <div class="game-hud" style="position:relative; pointer-events:none; z-index:50;">
-                <div class="hud-timer" id="timer-display">${isFreeMode ? '∞' : '20.0'}</div>
-                <div class="hud-sub">Target: ${stage.name}</div>
-                <div class="hud-sub">Foam: ${FoamPresets[this.foamType].label}</div>
+            <!-- Top HUD -->
+            <div class="game-hud-container">
+                <div class="glass-pill ${isFreeMode ? 'highlight' : ''}">
+                    <span class="pill-icon">⏱️</span>
+                    <span class="pill-text" id="timer-display">${isFreeMode ? 'FREE' : '20.0'}</span>
+                </div>
+                
+                <div class="glass-pill">
+                    <span class="pill-icon">🎯</span>
+                    <span class="pill-text">${stage.name}</span>
+                    <span class="pill-sub">${foamLabel}</span>
+                </div>
             </div>
             
-            <button class="btn-milk-jug ${this.showMilkPitcher ? 'active' : ''}" id="btn-jug" title="Toggle Milk Jug" style="position:absolute; top:20px; right:20px; pointer-events:auto; z-index:60;">
+            <!-- Milk Toggle FAB -->
+            <button class="btn-fab ${this.showMilkPitcher ? 'active' : ''}" id="btn-jug" title="Toggle Milk Pitcher">
                 🥛
             </button>
             
-            <div class="game-controls" style="position:relative; pointer-events:none; z-index:50; padding-bottom: 20px;">
-                <p class="instruction-text" id="instruction-text" style="pointer-events:none;">
-                    自由に描いて<br>完成したらボタンを押してね！
-                </p>
-                <button class="btn-complete" id="btn-complete" style="pointer-events:auto;">FINISH</button>
+            <!-- Instruction Toast (Auto-hide) -->
+            <div class="instruction-toast">
+                Draw freely!<br>
+                <span style="font-size:0.9em; opacity:0.8;">Finish when ready</span>
+            </div>
+            
+            <!-- Bottom Finish Button -->
+            <div class="btn-finish-container">
+                <button class="btn-finish" id="btn-complete">
+                    <i>☕</i> Serve Coffee
+                </button>
             </div>
         `;
         
         uiLayer.appendChild(container);
         
-        // イベントリスナー (pointerdownへ変更)
+        // イベントリスナー
         document.getElementById('btn-complete').addEventListener('pointerdown', (e) => {
              e.stopPropagation();
              HapticManager.vibrate([20]);
@@ -255,15 +263,14 @@ class GameScene extends Phaser.Scene {
             
             // アニメーション
             jugBtn.animate([
-                { transform: 'scale(1)' },
-                { transform: 'scale(1.2)' },
-                { transform: 'scale(1)' }
+                { transform: 'scale(1) rotate(0deg)' },
+                { transform: 'scale(1.2) rotate(10deg)' },
+                { transform: 'scale(1) rotate(0deg)' }
             ], { duration: 200 });
         });
         
         this.htmlUI = {
             timer: document.getElementById('timer-display'),
-            instruction: document.getElementById('instruction-text'),
             completeBtn: document.getElementById('btn-complete'),
             jugBtn: jugBtn,
             container: container
