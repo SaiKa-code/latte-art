@@ -375,7 +375,9 @@ h1, h2, h3 {
     font-size: 2rem; /* Smaller header */
     background: linear-gradient(135deg, #fff 0%, #d4a574 100%);
     -webkit-background-clip: text;
+    background-clip: text; /* Standard property for compatibility */
     -webkit-text-fill-color: transparent;
+    color: transparent; /* Fallback */
     margin-bottom: 10px; /* Reduced margin */
     letter-spacing: 2px;
     font-weight: 700;
