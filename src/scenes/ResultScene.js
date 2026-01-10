@@ -330,12 +330,11 @@ class ResultScene extends Phaser.Scene {
         modal.add([modalBg, title]);
         
         // ボタン配置グリッド
-        // ボタン配置グリッド
         const buttons = [
+            { label: 'Post to Gallery', icon: '🌐', color: 0x4285F4, action: () => this.postToGallery() }, // New
             { label: 'Instagram', icon: '📸', color: 0xE1306C, action: () => this.shareToInstagram() },
             { label: 'X (Twitter)', icon: '𝕏', color: 0x000000, action: () => this.shareToTwitter() },
-            { label: 'LINE', icon: '💬', color: 0x00B900, action: () => this.shareToLINE() },
-            { label: 'Save Image', icon: '💾', color: 0x333333, action: () => this.shareToInstagram() } // Instaと同じフロー
+            { label: 'LINE', icon: '💬', color: 0x00B900, action: () => this.shareToLINE() }
         ];
         
         buttons.forEach((btn, index) => {
@@ -529,6 +528,47 @@ class ResultScene extends Phaser.Scene {
         }
     }
     
+    
+    async postToGallery() {
+        if (this.hasPosted) {
+            this.showToast('Already posted! ✨');
+            return;
+        }
+
+        this.showToast('Posting... 📡');
+
+        // Create blob from texture
+        const texture = this.textures.get('result_art');
+        const canvas = texture.getSourceImage();
+        
+        // Canvas to Blob
+        canvas.toBlob(async (blob) => {
+            if (!blob) {
+                this.showToast('Error creating image 😢');
+                return;
+            }
+
+            try {
+                const metadata = {
+                    author: this.customName || 'Anonymous',
+                    score: this.result.total,
+                    stars: this.result.stars,
+                    stageId: this.stageId,
+                    stageName: StageData[this.stageId].name
+                };
+
+                await networkManager.postArt(blob, metadata);
+                
+                this.hasPosted = true;
+                this.showToast('Posted Successfully! 🎉');
+                HapticManager.vibrate([50, 50]);
+            } catch (error) {
+                console.error(error);
+                this.showToast('Post failed. Check network? ⚠️');
+            }
+        }, 'image/png');
+    }
+
     showToast(message) {
         const { width, height } = this.cameras.main;
         const toast = this.add.container(width/2, height - 150).setDepth(300);

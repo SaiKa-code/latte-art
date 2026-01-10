@@ -83,6 +83,10 @@ class TitleScene extends Phaser.Scene {
         // スタートボタン
         this.createStartButton(width / 2, 950);
         
+        // ギャラリーボタン
+        this.createGalleryButton(width / 2, 1050);
+        
+        
         // 説明テキスト
         this.add.text(width / 2, 1100, '指でなぞって\nラテアートを描こう！', {
             fontFamily: 'Arial, sans-serif',
@@ -214,6 +218,49 @@ class TitleScene extends Phaser.Scene {
         });
     }
     
+    createGalleryButton(x, y) {
+        const container = this.add.container(x, y);
+        
+        const text = this.add.text(0, 0, 'View Gallery', {
+            fontFamily: 'Arial, sans-serif',
+            fontSize: '24px',
+            color: '#D4A574',
+            fontStyle: 'bold'
+        }).setOrigin(0.5);
+        
+        // Underline
+        const line = this.add.rectangle(0, 20, 140, 2, 0xD4A574);
+        
+        container.add([text, line]);
+        container.setSize(160, 50);
+        container.setInteractive({ useHandCursor: true });
+        
+        container.on('pointerdown', () => {
+            this.scene.start('GalleryScene');
+        });
+        
+        // Hover effect
+        container.on('pointerover', () => {
+             text.setColor('#FFFFFF');
+             line.setFillStyle(0xFFFFFF);
+             this.tweens.add({
+                 targets: container,
+                 scale: 1.1,
+                 duration: 100
+             });
+        });
+        
+        container.on('pointerout', () => {
+             text.setColor('#D4A574');
+             line.setFillStyle(0xD4A574);
+             this.tweens.add({
+                 targets: container,
+                 scale: 1,
+                 duration: 100
+             });
+        });
+    }
+
     updateStageSelection() {
         for (const [id, btn] of Object.entries(this.stageButtons)) {
             const isSelected = id === this.selectedStage;

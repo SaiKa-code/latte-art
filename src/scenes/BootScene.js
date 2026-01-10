@@ -13,6 +13,10 @@ class BootScene extends Phaser.Scene {
     }
     
     create() {
+        // Firebase初期化
+        if (typeof networkManager !== 'undefined') {
+            networkManager.init();
+        }
         this.scene.start('PreloadScene');
     }
     
