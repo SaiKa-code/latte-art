@@ -174,7 +174,6 @@ class GameScene extends Phaser.Scene {
         this.input.on('pointermove', (pointer) => {
             if (!this.isPlaying) return;
             if (pointer.isDown && this.isInsideCup(pointer.x, pointer.y)) {
-                this.foamSimulator.updateDrawing(pointer.x, pointer.y);
                 // ミルクピッチャー位置更新
                 this.updateMilkPitcher(pointer.x, pointer.y, true);
             }
@@ -368,6 +367,15 @@ class GameScene extends Phaser.Scene {
     update(time, delta) {
         if (!this.isPlaying) return;
         
+        // 描画更新（タップ＆ホールド対応）
+        if (this.foamSimulator.isDrawing) {
+            const pointer = this.input.activePointer;
+            if (pointer.isDown && this.isInsideCup(pointer.x, pointer.y)) {
+                // 秒単位のdeltaを渡す
+                this.foamSimulator.updateDrawing(pointer.x, pointer.y, delta / 1000);
+            }
+        }
+        
         // タイマー更新
         this.timeRemaining -= delta;
         const seconds = Math.max(0, this.timeRemaining / 1000);
@@ -419,7 +427,13 @@ class GameScene extends Phaser.Scene {
                 // ガイドラインのポイントも非表示（デバッグ用）
                 // 待機してからスナップショット（描画更新待ち）
                 this.time.delayedCall(50, () => {
-                    this.game.renderer.snapshot((image) => {
+                    const cup = GameConfig.cup;
+                    const margin = 20; // 少し余裕を持たせる
+                    const size = (cup.radius * 2) + (margin * 2);
+                    const x = cup.x - cup.radius - margin;
+                    const y = cup.y - cup.radius - margin;
+
+                    this.game.renderer.snapshotArea(x, y, size, size, (image) => {
                         if (this.textures.exists('result_art')) {
                             this.textures.remove('result_art');
                         }

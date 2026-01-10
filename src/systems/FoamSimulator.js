@@ -42,7 +42,13 @@ class FoamSimulator {
     /**
      * 描画中
      */
-    updateDrawing(x, y) {
+    /**
+     * 描画中
+     * @param {number} x 目標X
+     * @param {number} y 目標Y
+     * @param {number} dt 経過時間（秒）- GameSceneのupdateから渡される
+     */
+    updateDrawing(x, y, dt) {
         if (!this.isDrawing) return;
         
         // スムージング適用
@@ -50,22 +56,62 @@ class FoamSimulator {
         
         // 速度計算
         const now = Date.now();
+        let speed = 0;
+        
         if (this.lastPoint && this.lastTime) {
-            const dt = (now - this.lastTime) / 1000; // 秒
-            if (dt > 0) {
+            // 実際の経過時間を使用（フレーム落ち対応）
+            const realDt = (now - this.lastTime) / 1000; 
+            
+            if (realDt > 0) {
                 const dx = smoothed.x - this.lastPoint.x;
                 const dy = smoothed.y - this.lastPoint.y;
                 const distance = Math.sqrt(dx * dx + dy * dy);
-                const speed = distance / dt; // px/秒
+                
+                // 速度計算 (px/秒)
+                speed = distance / realDt;
                 this.velocityTracker.addSample(speed);
+                
+                // 移動があった場合、距離ベースで生成
+                if (distance > 2) {
+                     this.spawnFoamAlongPath(smoothed.x, smoothed.y);
+                     this.timeAccumulator = 0; // 移動したら蓄積時間をリセット
+                } else if (dt) {
+                    // 移動がほぼない場合、時間ベースで生成（注ぎ続ける）
+                    this.spawnFoamStationary(smoothed.x, smoothed.y, dt);
+                }
             }
+        } else {
+            // 初回フレーム
+            this.lastPoint = { x: smoothed.x, y: smoothed.y };
+            this.lastTime = now;
+            // 初回タップ時にも1つ出す
+            this.spawnSingleFoam(smoothed.x, smoothed.y);
         }
+        
         this.lastTime = now;
         
         // 速度に応じたスケール計算
+        // 止まっているときは最低速度扱い
         this.currentSpeedScale = this.calculateSpeedScale();
+    }
+    
+    /**
+     * 静止状態での泡生成（時間ベース）
+     */
+    spawnFoamStationary(x, y, dt) {
+        if (!this.timeAccumulator) this.timeAccumulator = 0;
+        this.timeAccumulator += dt;
         
-        this.spawnFoamAlongPath(smoothed.x, smoothed.y);
+        // 速度に応じた間隔変換（止まっているときはゆっくり大きく出る）
+        // Base: 100px/s で動いていると仮定した時の間隔
+        const assumedSpeed = 100; 
+        const intervalDist = this.config.spawnInterval;
+        const intervalTime = intervalDist / assumedSpeed; // 秒
+        
+        while (this.timeAccumulator >= intervalTime) {
+            this.spawnSingleFoam(x, y);
+            this.timeAccumulator -= intervalTime;
+        }
     }
     
     /**
@@ -110,6 +156,7 @@ class FoamSimulator {
     spawnFoamAlongPath(x, y) {
         if (!this.lastPoint) {
             this.lastPoint = { x, y };
+            // 初回は確実に1つ出す
             this.spawnSingleFoam(x, y);
             return;
         }
@@ -124,14 +171,20 @@ class FoamSimulator {
         
         const numFoams = Math.floor(distance / adjustedInterval);
         
-        for (let i = 1; i <= numFoams; i++) {
-            const t = i / numFoams;
-            const interpX = this.lastPoint.x + dx * t;
-            const interpY = this.lastPoint.y + dy * t;
-            this.spawnSingleFoam(interpX, interpY);
+        if (numFoams > 0) {
+            for (let i = 1; i <= numFoams; i++) {
+                const t = i / numFoams;
+                const interpX = this.lastPoint.x + dx * t;
+                const interpY = this.lastPoint.y + dy * t;
+                this.spawnSingleFoam(interpX, interpY);
+            }
+            // 実際に描画した位置まで lastPoint を更新
+            // 完全に今の位置(x,y)にしてしまうと、余りの距離が無視されるため
+            // 最後の生成位置を lastPoint にするのが理想的だが、
+            // 簡易的に current に更新し、次回の計算に任せる
+            this.lastPoint = { x, y };
         }
-        
-        this.lastPoint = { x, y };
+        // numFoams === 0 の場合は lastPoint を更新しない（距離を蓄積させる）
     }
     
     /**

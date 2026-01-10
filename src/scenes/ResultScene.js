@@ -15,19 +15,25 @@ class ResultScene extends Phaser.Scene {
     create() {
         const { width, height } = this.cameras.main;
         
-        // 背景（スナップショットを使用、なければデフォルト色）
+        // 背景
+        this.add.rectangle(width / 2, height / 2, width, height, GameConfig.colors.bgDark);
+        
+        // ラテアート画像表示
         if (this.textures.exists('result_art')) {
-            const bg = this.add.image(width / 2, height / 2, 'result_art');
-            bg.setDisplaySize(width, height);
-            bg.setAlpha(0.3); // 背景は暗く
+            const art = this.add.image(width / 2, height * 0.72, 'result_art');
+            // 画面幅の80%に収まるようにスケール
+            const targetWidth = width * 0.8;
+            const scale = targetWidth / art.width;
+            art.setScale(scale);
+            art.setAlpha(0);
             
-            // ブラー効果の代わりに黒半透明重ね（Phaserの標準機能範囲で）
-            this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.4);
-            
-            // メインのアート表示（ポラロイド風）
-            this.createMainArtDisplay();
-        } else {
-            this.add.rectangle(width / 2, height / 2, width, height, GameConfig.colors.bgDark);
+            // フェードインアニメーション
+            this.tweens.add({
+                targets: art,
+                alpha: 1,
+                duration: 500,
+                delay: 300
+            });
         }
         
         // 結果表示アニメーション
@@ -117,7 +123,7 @@ class ResultScene extends Phaser.Scene {
     
     showStars(count) {
         const { width, height } = this.cameras.main;
-        const startY = height * 0.72;
+        const startY = height * 0.18;
         const starSize = 60;
         const spacing = 80;
         const startX = width / 2 - spacing;
@@ -147,7 +153,7 @@ class ResultScene extends Phaser.Scene {
     showScoreDetails() {
         const { width, height } = this.cameras.main;
         const result = this.result;
-        const y = height * 0.78;
+        const y = height * 0.28;
         
         let scoreString = `${result.total} pts`;
         if (result.isFreeMode) {
@@ -174,7 +180,7 @@ class ResultScene extends Phaser.Scene {
     showComment() {
         const { width, height } = this.cameras.main;
         const result = this.result;
-        const y = height * 0.84;
+        const y = height * 0.38;
         
         const comments = {
             3: ['Perfect! お店に出せるレベル！✨', 'Genius! 才能の輝きを感じる🎨', 'Masterpiece! 飲むのがもったいない📸'],
@@ -202,13 +208,13 @@ class ResultScene extends Phaser.Scene {
     
     showButtons() {
         const { width, height } = this.cameras.main;
-        const y = height * 0.92;
+        const y = height * 0.50;
         
         // シェアボタン（メイン）
-        this.createMainShareButton(width / 2, y - 20);
+        this.createMainShareButton(width / 2, y);
         
         // ナビゲーションボタン（下部）
-        this.createNavButtons(y + 60);
+        this.createNavButtons(y + 80);
     }
     
     createMainShareButton(x, y) {
@@ -480,14 +486,73 @@ class ResultScene extends Phaser.Scene {
         const stage = StageData[this.stageId];
         const stars = '★'.repeat(this.result.stars) + '☆'.repeat(3 - this.result.stars);
         const text = `☕ ラテアート「${stage.name}」を描いたよ！\n${stars} ${this.result.total}点\n\n#ひとふでラテアーティスト #ラテアート`;
-        const url = window.location.href;
-        window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
+        
+        // 画像付きシェアを試行
+        this.shareWithImage(text, 'twitter');
     }
     
     shareToLINE() {
         const stage = StageData[this.stageId];
-        const text = `☕ ラテアート「${stage.name}」 ${this.result.total}点 ${window.location.href}`;
-        window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text)}`, '_blank');
+        const text = `☕ ラテアート「${stage.name}」 ${this.result.total}点`;
+        
+        // 画像付きシェアを試行
+        this.shareWithImage(text, 'line');
+    }
+    
+    /**
+     * 画像付きシェア（共通処理）
+     */
+    shareWithImage(text, platform) {
+        // 画像がない、またはWeb Share API非対応の場合は即座にテキストシェア（ポップアップブロック回避のため同期実行）
+        if (!this.textures.exists('result_art') || !navigator.canShare) {
+            this.fallbackTextShare(text, platform);
+            if (this.textures.exists('result_art')) {
+                this.showToast('画像は "Save Image" から保存してね！');
+            }
+            return;
+        }
+        
+        // ゲームのcanvasから画像を取得
+        this.game.renderer.snapshot((image) => {
+            fetch(image.src)
+                .then(res => res.blob())
+                .then(blob => {
+                    const file = new File([blob], 'latte_art.png', { type: 'image/png' });
+                    
+                    // Web Share API実行
+                    if (navigator.canShare({ files: [file] })) {
+                        navigator.share({
+                            files: [file],
+                            title: 'My Latte Art',
+                            text: text
+                        }).catch(err => {
+                            console.log('Share cancelled or failed:', err);
+                            // ここでのフォールバックは非同期後のためブロックされる可能性があるが試行する
+                            this.fallbackTextShare(text, platform);
+                        });
+                    } else {
+                        // ファイル共有非対応
+                        this.fallbackTextShare(text, platform);
+                        this.showToast('画像は "Save Image" から保存してね！');
+                    }
+                })
+                .catch(err => {
+                    console.error('Image share failed:', err);
+                    this.fallbackTextShare(text, platform);
+                });
+        });
+    }
+    
+    /**
+     * テキストのみのフォールバックシェア
+     */
+    fallbackTextShare(text, platform) {
+        const url = window.location.href;
+        if (platform === 'twitter') {
+            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
+        } else if (platform === 'line') {
+            window.open(`https://line.me/R/msg/text/?${encodeURIComponent(text + ' ' + url)}`, '_blank');
+        }
     }
     
     showToast(message) {
